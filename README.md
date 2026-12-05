@@ -58,8 +58,9 @@ rollout, so they can be compared to rounding error instead of statistically.
 ## Layout
 
 ```text
-nca/                  PyTorch: model, training, export, parity fixtures
+nca/                  PyTorch: model, training, evaluation, export, parity fixtures
 tests/                pytest
+targets/              training targets saved as images (oc.png)
 docs/snapshots/       pictures of the demo taken by npm run snapshot
 web/
   src/living-logo/    WebGL2 runtime and React component (copied into the portfolio)
@@ -101,6 +102,11 @@ npm install
 
 - `--image logo.png` grows a picture instead of text. Use a PNG with a
   transparent background; it is fitted into a 40×40-cell square.
+- Text is drawn in the first font installed out of Segoe UI Black, Arial
+  Bold and DejaVu Sans Bold, so Linux draws different letters from Windows.
+  To train the same OC anywhere, use `--image targets/oc.png` in place of
+  `--text OC`. That file is the exact Segoe UI Black target, saved on Windows
+  with `python -m nca.target --text OC --out targets/oc.png`.
 - Other options: `--color` (default `#2563eb`), `--font` (path to a .ttf),
   `--size` (cells, default 40), `--iters` (default 8000) and `--damage-shape`
   (`circle`, the default, `stroke` or `mixed`). See
@@ -118,12 +124,18 @@ next to them. The component shows that PNG when it cannot animate.
 
 ```powershell
 .venv\Scripts\python -m pytest
+.venv\Scripts\python -m nca.evaluate runs/oc/checkpoint.pt --sheet runs/oc/scratches.png
 .venv\Scripts\python -m nca.reference --weights web/public/models/oc.json --out web/public/fixtures/parity-oc-32.json
 cd web
 npm test            # TypeScript reference against PyTorch
 npm run parity      # WebGL2 in headless Edge against PyTorch
 npm run typecheck
 ```
+
+`nca.evaluate` checks a trained model in about a minute on a GPU. It leaves
+the logo running for 36,000 steps, which is 10 minutes in the browser. It also
+scratches the logo diagonally and horizontally the way the eraser does, four
+trials of each, and counts the trials that run away within 4,800 steps.
 
 `npm run parity` uses the Edge already installed on Windows (`--chrome` for
 Chrome) and tries the GPU first, then software WebGL.
@@ -148,14 +160,15 @@ took 127 minutes on a laptop RTX 3050 Ti. Here it is in headless Edge
 - **float16.** After 500 steps, float16 and float32 agree on every alive cell
   (largest colour difference 0.019), so devices without float32 render
   targets show the same logo.
-- **Stability.** Left alone for 36,000 steps in PyTorch (10 minutes at 60
-  steps a second), the logo holds: the loss stays at 1e-5.
+- **Stability.** Left alone for 36,000 steps (10 minutes at 60 steps a
+  second), all four trials in `nca.evaluate` hold the logo, with the loss
+  staying at 1e-5.
 - **Known issue.** The model was trained on round holes only, and a scratch
-  through both letters can set off runaway growth. In three of four PyTorch
-  trials, the loss 600 steps after a scratch was higher than straight after
-  it. In one, a horizontal cut repaired within 120 steps, then a leftover
-  fragment grew extra letters, and by 4,800 steps they filled the grid.
-  Training with `--damage-shape mixed` is the planned fix.
+  through both letters can set off runaway growth. The logo repairs, then a
+  leftover fragment grows extra letters, which spread until they fill the
+  grid. In `nca.evaluate`, 2 of 8 scratched trials ran away within 4,800
+  steps (80 seconds). Training with `--damage-shape mixed` is the planned
+  fix.
 
 ## Demo
 
