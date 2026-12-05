@@ -1,0 +1,22 @@
+[project]
+name = "living-logo"
+version = "0.1.0"
+description = "A neural cellular automaton that grows a logo from one cell and heals when scratched."
+readme = "README.md"
+requires-python = ">=3.10"
+# torch is installed separately so that you get the CUDA build; see the README.
+dependencies = ["torch>=2.2", "numpy>=1.24", "pillow>=10.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["nca"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+include = ["nca", "tests"]

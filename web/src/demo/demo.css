@@ -1,0 +1,104 @@
+:root {
+  color-scheme: light;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: #111827;
+  background: #f3f4f6;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+p {
+  line-height: 1.55;
+  margin: 0 0 12px;
+  max-width: 62ch;
+}
+
+.meta {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.panel {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 28px 16px 16px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+.panel.light {
+  background: #ffffff;
+  color: #2563eb; /* Tailwind blue-600 */
+}
+
+.panel.dark {
+  background: #030712; /* gray-950 */
+  border-color: #1f2937;
+  color: #60a5fa; /* blue-400 */
+}
+
+.panel figcaption {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.controls label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+button {
+  font: inherit;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  cursor: pointer;
+}
+
+.notice {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+}
+
+code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.92em;
+}

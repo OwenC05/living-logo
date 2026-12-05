@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Living logo: GPU parity</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        font-family: ui-monospace, Consolas, monospace;
+        margin: 24px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        padding: 4px 12px;
+        border-bottom: 1px solid #ddd;
+        text-align: right;
+      }
+      .fail {
+        color: #b91c1c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>GPU parity with PyTorch</h1>
+    <p id="status">Running…</p>
+    <div id="results"></div>
+    <script type="module" src="/src/parity/main.ts"></script>
+  </body>
+</html>
