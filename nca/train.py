@@ -37,8 +37,14 @@ def run_steps(model: NCA, x: torch.Tensor, n: int) -> torch.Tensor:
     return x
 
 
-def damage_mask(n: int, height: int, width: int, device: torch.device) -> torch.Tensor:
-    """(n, 1, H, W) mask that is 0 inside one random circle per sample."""
+def damage_mask(
+    n: int, height: int, width: int, device: torch.device, shape: str = "circle"
+) -> torch.Tensor:
+    """(n, 1, H, W) mask that is 0 inside one random wound per sample.
+
+    "circle" is the paper's damage. "stroke" cuts a line with round ends, like
+    the eraser in the browser; "mixed" picks one of the two per sample.
+    """
     yy, xx = torch.meshgrid(
         torch.linspace(-1, 1, height, device=device),
         torch.linspace(-1, 1, width, device=device),
@@ -46,8 +52,20 @@ def damage_mask(n: int, height: int, width: int, device: torch.device) -> torch.
     )
     centre = torch.rand(n, 2, 1, 1, device=device) - 0.5
     radius = 0.1 + 0.3 * torch.rand(n, 1, 1, 1, device=device)
-    inside = (xx - centre[:, :1]) ** 2 + (yy - centre[:, 1:]) ** 2 < radius**2
-    return (~inside).to(torch.float32)
+    circle = (xx - centre[:, :1]) ** 2 + (yy - centre[:, 1:]) ** 2 < radius**2
+    if shape == "circle":
+        return (~circle).to(torch.float32)
+
+    a = torch.rand(n, 2, 1, 1, device=device) * 1.2 - 0.6
+    b = torch.rand(n, 2, 1, 1, device=device) * 1.2 - 0.6
+    half_width = 0.08 + 0.1 * torch.rand(n, 1, 1, 1, device=device)
+    sx, sy = b[:, :1] - a[:, :1], b[:, 1:] - a[:, 1:]
+    t = (((xx - a[:, :1]) * sx + (yy - a[:, 1:]) * sy) / (sx**2 + sy**2 + 1e-6)).clamp(0, 1)
+    stroke = (xx - a[:, :1] - t * sx) ** 2 + (yy - a[:, 1:] - t * sy) ** 2 < half_width**2
+    if shape == "stroke":
+        return (~stroke).to(torch.float32)
+    use_stroke = torch.rand(n, 1, 1, 1, device=device) < 0.5
+    return (~torch.where(use_stroke, stroke, circle)).to(torch.float32)
 
 
 def fixed_cut(height: int, width: int, device: torch.device) -> torch.Tensor:
@@ -123,6 +141,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--pool", type=int, default=1024)
     p.add_argument("--damage", type=int, default=3, help="best samples damaged per batch (0 disables)")
+    p.add_argument(
+        "--damage-shape",
+        choices=["circle", "stroke", "mixed"],
+        default="circle",
+        help="wound shape: the paper's circles, eraser-like strokes, or both",
+    )
     p.add_argument("--min-steps", type=int, default=64)
     p.add_argument("--max-steps", type=int, default=96)
     p.add_argument("--lr", type=float, default=2e-3)
@@ -200,7 +224,7 @@ def main() -> None:
             idx, x = idx[order], x[order].clone()
             x[:1] = seed  # the worst sample restarts from the seed
             if args.damage:
-                x[-args.damage :] *= damage_mask(args.damage, height, width, device)
+                x[-args.damage :] *= damage_mask(args.damage, height, width, device, args.damage_shape)
 
             steps, done = random.randint(args.min_steps, args.max_steps), 0
             while done < steps:
