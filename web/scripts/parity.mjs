@@ -53,6 +53,14 @@ function print(report, mode) {
   if (report.millisPerStep !== null) {
     console.log(`  speed: ${report.millisPerStep.toFixed(3)} ms per step`)
   }
+  if (report.half) {
+    const h = report.half
+    console.log(
+      `  float16 vs float32 after ${h.steps} steps: ${h.aliveMismatch} of ` +
+        `${h.aliveCells} alive cells differ, max RGBA difference ` +
+        `${h.maxAbsRgba.toFixed(4)} (information only)`
+    )
+  }
 }
 
 const server = await createServer({

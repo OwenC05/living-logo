@@ -125,6 +125,10 @@ npm run typecheck
 `npm run parity` uses the Edge already installed on Windows (`--chrome` for
 Chrome) and tries the GPU first, then software WebGL.
 
+`npm run snapshot` opens the demo in the same headless browser and saves
+pictures of the logo growing, being scratched with the mouse and healing, plus
+a strip of all of them, to `docs/snapshots/`.
+
 ## Demo
 
 ```powershell

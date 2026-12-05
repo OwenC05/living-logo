@@ -52,9 +52,23 @@ uniform sampler2D uWeights;
 uniform uint uStep;
 uniform uint uHashSeed;
 uniform uint uThreshold;
+uniform float uAliveThreshold;
 ${textures.map((t) => `layout(location = ${t}) out vec4 out${t};`).join('\n')}
 ${CELL}
 ${LOWBIAS32_GLSL}
+
+// A cell's new value only matters if a cell within two of it is alive now.
+// If none is, the mask pass clears the cell, and every neighbour that reads
+// its alpha there is cleared as well. Skipping the network for such cells
+// (most of the empty grid) leaves the result exactly as it was.
+bool nearLife(ivec2 c) {
+  for (int dy = -2; dy <= 2; dy++) {
+    for (int dx = -2; dx <= 2; dx++) {
+      if (cell(uState0, c + ivec2(dx, dy)).a > uAliveThreshold) return true;
+    }
+  }
+  return false;
+}
 
 // Identity and Sobel filters (divided by 8) over the 3x3 neighbourhood.
 // y grows with the row index, as in the PyTorch tensor.
@@ -74,18 +88,18 @@ void perceive(sampler2D s, ivec2 c, out vec4 id, out vec4 sx, out vec4 sy) {
 
 void main() {
   ivec2 c = ivec2(gl_FragCoord.xy);
+  uint h = lowbias32(uint(c.x) ^ lowbias32(uint(c.y) ^ lowbias32(uStep ^ uHashSeed)));
+  if ((h >> 8u) >= uThreshold || !nearLife(c)) {
+${textures.map((t) => `    out${t} = cell(uState${t}, c);`).join('\n')}
+    return;
+  }
+
 ${textures
   .map(
     (t) =>
       `  vec4 id${t}, sx${t}, sy${t};\n  perceive(uState${t}, c, id${t}, sx${t}, sy${t});`
   )
   .join('\n')}
-
-  uint h = lowbias32(uint(c.x) ^ lowbias32(uint(c.y) ^ lowbias32(uStep ^ uHashSeed)));
-  if ((h >> 8u) >= uThreshold) {
-${textures.map((t) => `    out${t} = id${t};`).join('\n')}
-    return;
-  }
 
 ${textures.map((t) => `  vec4 d${t} = vec4(0.0);`).join('\n')}
   for (int u = 0; u < ${hidden}; u++) {

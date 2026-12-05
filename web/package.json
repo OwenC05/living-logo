@@ -12,6 +12,7 @@
     "test": "vitest run",
     "parity": "node scripts/parity.mjs",
     "portfolio": "node scripts/install-into-portfolio.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

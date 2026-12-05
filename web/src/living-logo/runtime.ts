@@ -35,6 +35,11 @@ export type RuntimeOptions = {
   seed?: Cell
   /** Cap on devicePixelRatio for the canvas resolution. Default 2. */
   maxPixelRatio?: number
+  /**
+   * 'auto' (default) uses float32 textures where the GPU can render to them
+   * and float16 otherwise; 'float16' always uses float16.
+   */
+  precision?: 'auto' | 'float16'
   /** Called if the browser drops the WebGL context. */
   onContextLost?: () => void
 }
@@ -145,7 +150,10 @@ export class LivingLogoRuntime {
 
       let targets: Target[] | null = null
       let format: Format | null = null
-      for (const candidate of this.renderableFormats()) {
+      const formats = this.renderableFormats().filter(
+        (f) => options.precision !== 'float16' || f.label === 'float16'
+      )
+      for (const candidate of formats) {
         targets = this.createTargets(candidate)
         if (targets) {
           format = candidate
@@ -250,6 +258,10 @@ export class LivingLogoRuntime {
       gl.uniform1ui(this.uniform(this.update, 'uStep'), this.stepCount >>> 0)
       gl.uniform1ui(this.uniform(this.update, 'uHashSeed'), this.hashSeed)
       gl.uniform1ui(this.uniform(this.update, 'uThreshold'), this.threshold)
+      gl.uniform1f(
+        this.uniform(this.update, 'uAliveThreshold'),
+        this.weights.aliveThreshold
+      )
       gl.bindFramebuffer(gl.FRAMEBUFFER, after.framebuffer)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
 

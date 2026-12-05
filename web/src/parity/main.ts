@@ -24,6 +24,13 @@ export type ParityReport = {
   renderer: string
   precision: string
   millisPerStep: number | null
+  /** How far a float16 run drifts from float32 (information only). */
+  half: {
+    steps: number
+    aliveCells: number
+    aliveMismatch: number
+    maxAbsRgba: number
+  } | null
   rows: Row[]
   error: string | null
 }
@@ -63,6 +70,7 @@ async function run(): Promise<ParityReport> {
     renderer: '',
     precision: '',
     millisPerStep: null,
+    half: null,
     rows: [],
     error: null,
   }
@@ -108,9 +116,45 @@ async function run(): Promise<ParityReport> {
       weights,
       { interactive: false }
     )
-    timeSteps(runtime, 20)
-    report.millisPerStep = timeSteps(runtime, 200)
+    // Time the steady state: a fully grown logo, not the first few steps.
+    runtime.step(300)
+    report.millisPerStep = timeSteps(runtime, 300)
     runtime.dispose()
+
+    // Phones without float32 render targets get float16; see how it holds up.
+    const steps = 500
+    const states = (['auto', 'float16'] as const).map((precision) => {
+      const r = new LivingLogoRuntime(
+        document.createElement('canvas'),
+        weights,
+        { interactive: false, hashSeed: 1, precision }
+      )
+      r.step(steps)
+      const state = r.readState()
+      r.dispose()
+      return state
+    })
+    const plane = weights.grid.width * weights.grid.height
+    const diff = compareStates(
+      states[0],
+      states[1],
+      weights.grid,
+      weights.aliveThreshold
+    )
+    let maxAbsRgba = 0
+    let aliveCells = 0
+    for (let i = 0; i < 4 * plane; i++) {
+      maxAbsRgba = Math.max(maxAbsRgba, Math.abs(states[0][i] - states[1][i]))
+    }
+    for (let i = 0; i < plane; i++) {
+      if (states[0][3 * plane + i] > weights.aliveThreshold) aliveCells++
+    }
+    report.half = {
+      steps,
+      aliveCells,
+      aliveMismatch: diff.aliveMismatch,
+      maxAbsRgba,
+    }
   }
 
   report.ok = report.rows.length > 0 && report.rows.every((r) => r.ok)
@@ -146,6 +190,7 @@ run()
     renderer: '',
     precision: '',
     millisPerStep: null,
+    half: null,
     rows: [],
     error: error instanceof Error ? error.message : String(error),
   }))
