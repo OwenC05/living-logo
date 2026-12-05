@@ -103,7 +103,7 @@ def model_from_document(doc: dict) -> NCA:
 
 
 def load_document(path: str | Path) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8", newline="\n"))
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def load_checkpoint(path: str | Path, device: str = "cpu") -> tuple[NCA, dict]:

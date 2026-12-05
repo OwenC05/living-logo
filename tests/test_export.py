@@ -3,7 +3,7 @@ import json
 import numpy as np
 import torch
 
-from nca.export import _unb64, model_from_document, weights_document
+from nca.export import _unb64, load_document, model_from_document, weights_document
 from nca.hashmask import fire_mask
 from nca.model import make_seed
 from nca.reference import random_model
@@ -20,6 +20,17 @@ def test_round_trip_reproduces_the_model():
             fire = fire_mask(24, 24, t, 0, 0.5)
             a, b = model(a, fire=fire), again(b, fire=fire)
     assert torch.equal(a, b)
+
+
+def test_load_document_reads_a_written_file(tmp_path):
+    model = random_model(seed=6)
+    path = tmp_path / "model.json"
+    path.write_text(
+        json.dumps(weights_document(model, (24, 24), (12, 12))), encoding="utf-8", newline="\n"
+    )
+    again = model_from_document(load_document(path)).state_dict()
+    for name, tensor in model.state_dict().items():
+        assert torch.equal(tensor, again[name]), name
 
 
 def test_browser_layout_computes_the_same_update():
