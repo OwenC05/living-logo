@@ -47,11 +47,13 @@ try {
     timeout: 30_000,
   })
   const started = Date.now()
-  const shoot = async (name) => {
+  // Captions give the measured time, since screenshots land later than asked.
+  const since = (time) => `${((Date.now() - time) / 1000).toFixed(1)} s`
+  const shoot = async (name, caption) => {
     const path = join(out, `${name}.png`)
     await panel.screenshot({ path })
-    shots.push({ name, path })
-    console.log(`${((Date.now() - started) / 1000).toFixed(1)}s  ${path}`)
+    shots.push({ path, caption })
+    console.log(`${caption.padEnd(10)} ${path}`)
   }
   const at = async (seconds) => {
     const wait = started + seconds * 1000 - Date.now()
@@ -59,13 +61,13 @@ try {
   }
 
   for (const [seconds, name] of [
-    [0.4, '1-seed'],
+    [0.4, '1-start'],
     [1.2, '2-growing'],
     [2.5, '3-growing'],
     [6, '4-grown'],
   ]) {
     await at(seconds)
-    await shoot(name)
+    await shoot(name, since(started))
   }
 
   // Scratch diagonally across the middle of the logo.
@@ -76,11 +78,12 @@ try {
   await page.mouse.down()
   await page.mouse.move(to.x, to.y, { steps: 12 })
   await page.mouse.up()
-  await shoot('5-scratched')
+  const scratched = Date.now()
+  await shoot('5-scratched', 'scratched')
   await page.waitForTimeout(1000)
-  await shoot('6-healing')
+  await shoot('6-after-1s', `+${since(scratched)}`)
   await page.waitForTimeout(3000)
-  await shoot('7-healed')
+  await shoot('7-after-4s', `+${since(scratched)}`)
 
   // Every shot side by side, rendered by the browser itself.
   const strip = await browser.newPage({
@@ -89,8 +92,8 @@ try {
   const { readFileSync } = await import('node:fs')
   const images = shots
     .map(
-      ({ name, path }) =>
-        `<figure><img src="data:image/png;base64,${readFileSync(path).toString('base64')}"><figcaption>${name.slice(2)}</figcaption></figure>`
+      ({ path, caption }) =>
+        `<figure><img src="data:image/png;base64,${readFileSync(path).toString('base64')}"><figcaption>${caption}</figcaption></figure>`
     )
     .join('')
   await strip.setContent(

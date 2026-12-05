@@ -33,8 +33,9 @@ channels that the cells learn to use as chemical-like signals.
 - a pool of 1024 states;
 - batches of 8, each rolled out for 64–96 steps;
 - the worst sample in each batch restarts from the seed;
-- the three best samples are damaged with a random circle, so the rule learns
-  to repair itself.
+- the three best samples are damaged with a random circle (or, with
+  `--damage-shape`, an eraser-like stroke), so the rule learns to repair
+  itself.
 
 Gradient checkpointing keeps backpropagation through 96 steps within about
 640 MB of GPU memory, so a 4 GB laptop GPU is enough.
@@ -59,13 +60,14 @@ rollout, so they can be compared to rounding error instead of statistically.
 ```text
 nca/                  PyTorch: model, training, export, parity fixtures
 tests/                pytest
+docs/snapshots/       pictures of the demo taken by npm run snapshot
 web/
   src/living-logo/    WebGL2 runtime and React component (copied into the portfolio)
   src/reference/      TypeScript reference step, used by the tests
   src/demo/           demo page (index.html)
   src/parity/         GPU parity page (parity.html)
   test/               Vitest
-  scripts/            parity.mjs, install-into-portfolio.mjs
+  scripts/            parity.mjs, snapshot.mjs, install-into-portfolio.mjs
   public/models/      exported models: weights (.json) and still image (.png)
   public/fixtures/    parity fixtures written by nca.reference
 ```
@@ -100,7 +102,8 @@ npm install
 - `--image logo.png` grows a picture instead of text. Use a PNG with a
   transparent background; it is fitted into a 40×40-cell square.
 - Other options: `--color` (default `#2563eb`), `--font` (path to a .ttf),
-  `--size` (cells, default 40), `--iters` (default 8000). See
+  `--size` (cells, default 40), `--iters` (default 8000) and `--damage-shape`
+  (`circle`, the default, `stroke` or `mixed`). See
   `python -m nca.train --help` for the full list.
 - Every 500 iterations the run writes a checkpoint and a preview,
   `runs/oc/rollout-*.png`. Each preview shows growth from the seed, a cut at
@@ -128,6 +131,31 @@ Chrome) and tries the GPU first, then software WebGL.
 `npm run snapshot` opens the demo in the same headless browser and saves
 pictures of the logo growing, being scratched with the mouse and healing, plus
 a strip of all of them, to `docs/snapshots/`.
+
+## Results
+
+The OC model in `web/public/models/` was trained for 8000 iterations, which
+took 127 minutes on a laptop RTX 3050 Ti. Here it is in headless Edge
+(`npm run snapshot`), growing, scratched with the mouse and repairing:
+
+![The OC logo growing from one cell, scratched diagonally and repairing, in headless Edge](docs/snapshots/strip.png)
+
+- **Parity.** WebGL2 on an Intel UHD integrated GPU matches PyTorch to
+  1.9e-6 after 32 steps, and no cell is alive on one side and dead on the
+  other.
+- **Speed.** A step takes 0.42 ms on that GPU, so 60 steps a second use about
+  25 ms of GPU time per second.
+- **float16.** After 500 steps, float16 and float32 agree on every alive cell
+  (largest colour difference 0.019), so devices without float32 render
+  targets show the same logo.
+- **Stability.** Left alone for 36,000 steps in PyTorch (10 minutes at 60
+  steps a second), the logo holds: the loss stays at 1e-5.
+- **Known issue.** The model was trained on round holes only, and a scratch
+  through both letters can set off runaway growth. In three of four PyTorch
+  trials, the loss 600 steps after a scratch was higher than straight after
+  it. In one, a horizontal cut repaired within 120 steps, then a leftover
+  fragment grew extra letters, and by 4,800 steps they filled the grid.
+  Training with `--damage-shape mixed` is the planned fix.
 
 ## Demo
 
